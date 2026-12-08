@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HospitalOS — Enterprise HMS, EMR/EHR, CRM & Healthcare ERP
 
-## Getting Started
+**HospitalOS** is a multi-tenant, production-oriented Hospital Management System, Electronic Medical Records (EMR/EHR), Healthcare CRM, and Hospital ERP designed for Indian hospitals, multi-speciality centres, nursing homes, and clinics.
 
-First, run the development server:
+## Architecture & Stack
+
+- **Frontend**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons, TanStack Table, Recharts, Zod.
+- **Backend**: Modular REST APIs (`src/app/api/v1/*`) in TypeScript with server-side Zod validation, atomic PostgreSQL transactions, and immutable audit logging.
+- **Database**: PostgreSQL (`db/migrations/001_initial_schema.sql` & `prisma/schema.prisma`).
+  - **Local Runtime Trade-off**: Because local `psql`/Docker is optional, `src/server/db/client.ts` runs **real PostgreSQL via `@electric-sql/pglite`** persisted to `.data/hospitalos-pg` by default, and switches seamlessly to a standard `pg` connection pool when `USE_EXTERNAL_PG=true` and `DATABASE_URL` are provided.
+
+## Security & RBAC
+
+- Salted `crypto.scryptSync` password hashing and HMAC-SHA256 signed HTTP-only session cookies (`hospitalos_session`).
+- Server-side RBAC enforcement (`requireAuth(module, action)`) on every API route.
+- Account lockout after 5 consecutive failed logins.
+- Immutable `audit_logs` and double-entry `ledger_entries`.
+- Synthetic demo data only (no real patient records).
+
+### Synthetic Demo Credentials
+
+- **Super Admin**: `admin@hospitalos.in` / `Admin@123`
+- **Doctor (Cardiology)**: `dr.sharma@hospitalos.in` / `Doctor@123`
+- **Nursing Officer**: `nurse.priya@hospitalos.in` / `Nurse@123`
+- **Front Desk**: `desk@hospitalos.in` / `Desk@123`
+- **Pharmacist**: `pharma@hospitalos.in` / `Pharma@123`
+- **Lab Technician**: `lab@hospitalos.in` / `Lab@123`
+- **Billing & TPA**: `billing@hospitalos.in` / `Billing@123`
+
+## Running Locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open `http://localhost:3000`.
