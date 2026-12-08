@@ -1,7 +1,9 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
+import { INITIAL_SCHEMA_SQL } from "./initialSchemaSql";
 
 export interface QueryResult<T = Record<string, unknown>> {
   rows: T[];
@@ -20,18 +22,47 @@ const globalForDb = globalThis as unknown as {
   __hospitalosInitPromise?: Promise<void>;
 };
 
+function resolveWritableDataDir(): string | null {
+  const isServerless = Boolean(
+    process.env.VERCEL ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME ||
+      process.env.NETLIFY
+  );
+  const candidates = isServerless
+    ? [path.join(os.tmpdir(), "hospitalos-pg")]
+    : [path.join(process.cwd(), ".data", "hospitalos-pg"), path.join(os.tmpdir(), "hospitalos-pg")];
+
+  for (const dir of candidates) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      const probe = path.join(dir, ".write-probe");
+      fs.writeFileSync(probe, "ok");
+      fs.unlinkSync(probe);
+      return dir;
+    } catch {
+      // Read-only or inaccessible directory; try next candidate
+    }
+  }
+  return null;
+}
+
 async function getRawClient(): Promise<{ kind: "pglite"; client: PGlite } | { kind: "pool"; client: Pool }> {
-  if (process.env.DATABASE_URL && process.env.USE_EXTERNAL_PG === "true") {
+  if (process.env.DATABASE_URL && process.env.USE_EXTERNAL_PG !== "false") {
     if (!globalForDb.__hospitalosPool) {
-      globalForDb.__hospitalosPool = new Pool({ connectionString: process.env.DATABASE_URL });
+      const isLocal =
+        process.env.DATABASE_URL.includes("localhost") ||
+        process.env.DATABASE_URL.includes("127.0.0.1");
+      globalForDb.__hospitalosPool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: isLocal ? undefined : { rejectUnauthorized: false },
+      });
     }
     return { kind: "pool", client: globalForDb.__hospitalosPool };
   }
 
   if (!globalForDb.__hospitalosPg) {
-    const dataDir = path.join(process.cwd(), ".data", "hospitalos-pg");
-    fs.mkdirSync(dataDir, { recursive: true });
-    globalForDb.__hospitalosPg = new PGlite(dataDir);
+    const dataDir = resolveWritableDataDir();
+    globalForDb.__hospitalosPg = dataDir ? new PGlite(dataDir) : new PGlite();
     await globalForDb.__hospitalosPg.waitReady;
   }
   return { kind: "pglite", client: globalForDb.__hospitalosPg };
@@ -115,16 +146,19 @@ export async function getDb(): Promise<DbClient> {
   if (!globalForDb.__hospitalosInitPromise) {
     globalForDb.__hospitalosInitPromise = (async () => {
       const schemaPath = path.join(process.cwd(), "db", "migrations", "001_initial_schema.sql");
-      if (fs.existsSync(schemaPath)) {
-        const sql = fs.readFileSync(schemaPath, "utf8");
-        await db.exec(sql);
-      }
+      const sql = fs.existsSync(schemaPath)
+        ? fs.readFileSync(schemaPath, "utf8")
+        : INITIAL_SCHEMA_SQL;
+      await db.exec(sql);
       const existing = await db.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM hospitals");
       if (Number(existing.rows[0]?.count ?? 0) === 0) {
         const { seedDatabase } = await import("./seed");
         await seedDatabase(db);
       }
-    })();
+    })().catch((err) => {
+      globalForDb.__hospitalosInitPromise = undefined;
+      throw err;
+    });
   }
   await globalForDb.__hospitalosInitPromise;
   return db;
