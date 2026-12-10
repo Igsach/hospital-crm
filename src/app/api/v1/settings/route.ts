@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/server/db/client";
+import { getDb, getDbRuntimeInfo } from "@/server/db/client";
 import { hashPassword } from "@/server/auth/crypto";
 import { requireAuth, writeAuditLog } from "@/server/auth/session";
 import { apiError, apiSuccess } from "@/server/http/response";
@@ -59,6 +59,7 @@ export async function GET() {
     ]);
 
     return apiSuccess({
+      databaseInfo: getDbRuntimeInfo(),
       hospital: hospital.rows[0],
       branches: branches.rows,
       departments: departments.rows,

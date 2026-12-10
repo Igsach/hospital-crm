@@ -7,7 +7,7 @@
 - **Frontend**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons, TanStack Table, Recharts, Zod.
 - **Backend**: Modular REST APIs (`src/app/api/v1/*`) in TypeScript with server-side Zod validation, atomic PostgreSQL transactions, and immutable audit logging.
 - **Database**: PostgreSQL (`db/migrations/001_initial_schema.sql` & `prisma/schema.prisma`).
-  - **Local Runtime Trade-off**: Because local `psql`/Docker is optional, `src/server/db/client.ts` runs **real PostgreSQL via `@electric-sql/pglite`** persisted to `.data/hospitalos-pg` by default, and switches seamlessly to a standard `pg` connection pool when `USE_EXTERNAL_PG=true` and `DATABASE_URL` are provided.
+  - **Local & Serverless Runtime**: Runs real PostgreSQL via `@electric-sql/pglite` when `DATABASE_URL` is unset, and automatically switches to `pg.Pool` whenever `DATABASE_URL` (e.g., Supabase Free Plan PostgreSQL) is configured.
 
 ## Security & RBAC
 
@@ -34,4 +34,15 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Then open `http://localhost:3000`.
+
+## Deploying Permanently with Supabase (Free Plan) + Vercel
+
+1. Create a free project on [Supabase](https://supabase.com).
+2. Open **Connect** (top bar) → **Connection String** → select **Session pooler** or **Transaction pooler** (URI with `*.pooler.supabase.com`, **not** direct `db.*.supabase.co`).
+3. Copy the URI and replace `[YOUR-PASSWORD]` with your Supabase database password.
+4. In **Vercel → Project → Settings → Environment Variables**, add:
+   - `DATABASE_URL` = your Supabase Pooler URI
+   - `HOSPITALOS_SESSION_SECRET` = a random 32+ character string
+5. **Redeploy** on Vercel. On the first request, HospitalOS automatically creates all tables and seeds the demo hospital in Supabase, and persists all changes permanently.
+6. Verify at `/api/v1/health` or inside **Settings** (`Connected to External PostgreSQL (Persistent)`).

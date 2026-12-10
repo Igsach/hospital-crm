@@ -50,7 +50,9 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Command Center",
     items: [
       { id: "overview", label: "Overview", href: "/overview", icon: Activity, module: "dashboard" },
-      { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, module: "dashboard" },
+      { id: "dashboard", label: "Executive Dashboard", href: "/dashboard", icon: LayoutDashboard, module: "dashboard" },
+      { id: "doctor-dashboard", label: "Doctor Dashboard", href: "/doctor-dashboard", icon: Stethoscope, module: "emr" },
+      { id: "reception-dashboard", label: "Receptionist Desk", href: "/reception-dashboard", icon: ClipboardCheck, module: "appointments" },
     ],
   },
   {

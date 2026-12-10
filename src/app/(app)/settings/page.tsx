@@ -70,9 +70,16 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-[#0F172A]">Enterprise Settings, RBAC & Audit Logs</h1>
-        <p className="text-xs text-[#64748B]">Hospital profile, multi-branch setup, staff accounts, roles & immutable audit trail</p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-[#0F172A]">Enterprise Settings, RBAC & Audit Logs</h1>
+          <p className="text-xs text-[#64748B]">Hospital profile, multi-branch setup, staff accounts, roles & immutable audit trail</p>
+        </div>
+        {data.databaseInfo && (
+          <Badge variant={data.databaseInfo.persistent ? "success" : "warning"}>
+            {data.databaseInfo.label}
+          </Badge>
+        )}
       </div>
 
       {savedMsg && (

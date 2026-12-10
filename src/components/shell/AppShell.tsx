@@ -321,7 +321,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Navigation Bar */}
-          <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white px-4 lg:px-6">
+          <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs px-4 lg:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -642,7 +642,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       onClick={() => setProfileOpen(false)}
                       className="mt-1 block rounded-lg px-2.5 py-2 text-xs font-medium text-[#0F172A] hover:bg-slate-50"
                     >
-                      Doctor & Patient Portals
+                      Doctor & Receptionist Desks
                     </Link>
                     <Link
                       href="/settings"
